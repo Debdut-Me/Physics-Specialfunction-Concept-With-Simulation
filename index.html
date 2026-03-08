@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Mathematical Physics Simulator</title>
+    
+    <!-- Tailwind CSS styling ke liye -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Scientific Graphing ke liye Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    
+    <!-- LaTeX Equations render karne ke liye MathJax -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'local' // Letters gayab na hon iske liye local cache zaroori hai
+            },
+            startup: {
+                typeset: false 
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <style>
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .math-text { font-family: 'Georgia', serif; line-height: 1.8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex overflow-hidden font-sans">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-72 bg-slate-900 text-slate-300 flex flex-col h-full shadow-xl z-10 flex-shrink-0">
+        <div class="p-6 border-b border-slate-700 relative overflow-hidden">
+            
+            <!-- Attractive Logo & Creator Name Watermark -->
+            <div class="flex items-center gap-3 mb-5 p-2 rounded-xl bg-slate-800/50 border border-slate-700/50 backdrop-blur-sm">
+                <!-- Glowing Icon Background -->
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/40">
+                    <!-- Atom / Spark SVG Logo -->
+                    <svg class="w-6 h-6 text-white drop-shadow-md" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <!-- Text Detail -->
+                <div>
+                    <p class="text-[9px] text-slate-400 uppercase tracking-[0.2em] font-semibold mb-0.5">Created By</p>
+                    <p class="text-base font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 tracking-wide drop-shadow-sm">Susant</p>
+                </div>
+            </div>
+
+            <h1 class="text-xl font-bold text-white tracking-wide leading-tight">Math Physics<br><span class="text-blue-400">3D Simulator</span></h1>
+            <p class="text-xs text-slate-400 mt-2">Concepts & Analogies Explorer</p>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-2" id="sidebar-menu">
+            <!-- Menu items yahan aayenge -->
+        </div>
+        <div class="p-4 border-t border-slate-700 text-xs text-center text-slate-500">
+            v3.0 - Concept Edition
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main id="main-container" class="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
+        
+        <!-- Left Pane: Simulation Area -->
+        <section id="left-pane" class="w-full md:w-[50%] h-1/2 md:h-full flex flex-col bg-white z-0 flex-shrink-0">
+            <div class="p-4 bg-slate-100 border-b border-slate-200 flex justify-between items-center z-10 shadow-sm flex-wrap gap-2">
+                <h2 class="font-semibold text-slate-700 whitespace-nowrap" id="plot-title">3D Simulation</h2>
+                <div id="controls-container" class="flex items-center gap-4 text-sm flex-wrap"></div>
+            </div>
+            
+            <div class="flex-1 w-full relative h-full min-h-[350px]">
+                <div id="loading-overlay" class="absolute inset-0 flex items-center justify-center text-slate-400 bg-white z-10">
+                    <span>3D Simulation Engine load ho raha hai...</span>
+                </div>
+                <div id="plot-canvas" class="absolute inset-0 w-full h-full"></div>
+            </div>
+        </section>
+
+        <!-- Resizer Bar -->
+        <div id="resizer" class="hidden md:flex w-2 cursor-col-resize bg-slate-200 hover:bg-slate-300 border-x border-slate-300 items-center justify-center z-20 group transition-colors">
+            <div class="w-0.5 h-8 bg-slate-400 rounded group-hover:bg-blue-500 transition-colors"></div>
+        </div>
+
+        <!-- Right Pane: Educational Area -->
+        <section id="right-pane" class="w-full h-1/2 md:h-full flex-1 overflow-y-auto bg-slate-50 p-8 md:p-12 shadow-inner z-0">
+            <div id="educational-content" class="max-w-2xl mx-auto math-text text-lg">
+                <div class="animate-pulse text-slate-400 text-center mt-20">Shaikshik samagri load ho rahi hai...</div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- 1. GANITEEY (MATHEMATICAL) UTILITY FUNCTIONS ---
+
+        function calcLegendre(n, x) {
+            if (n === 0) return 1;
+            if (n === 1) return x;
+            let p_n_minus_2 = 1, p_n_minus_1 = x, pn = 0;
+            for (let i = 2; i <= n; i++) {
+                pn = ((2 * i - 1) * x * p_n_minus_1 - (i - 1) * p_n_minus_2) / i;
+                p_n_minus_2 = p_n_minus_1; p_n_minus_1 = pn;
+            }
+            return pn;
+        }
+
+        function factorial(num) {
+            if (num <= 1) return 1;
+            let res = 1;
+            for (let i = 2; i <= num; i++) res *= i;
+            return res;
+        }
+
+        function calcBesselJ(n, x) {
+            let sum = 0;
+            for (let k = 0; k < 30; k++) {
+                let num = Math.pow(-1, k) * Math.pow(x / 2, 2 * k + n);
+                let den = factorial(k) * factorial(k + n);
+                sum += num / den;
+            }
+            return sum;
+        }
+
+        function getBesselJ(n, x) {
+            if (n < 0) return (Math.abs(n) % 2 === 1 ? -1 : 1) * calcBesselJ(Math.abs(n), x);
+            return calcBesselJ(n, x);
+        }
+
+        function calcSphericalBessel(n, x) {
+            if (x === 0) return n === 0 ? 1 : 0; 
+            if (n === 0) return Math.sin(x) / x;
+            if (n === 1) return Math.sin(x) / (x * x) - Math.cos(x) / x;
+            if (n === 2) return (3 / (x * x * x) - 1 / x) * Math.sin(x) - (3 / (x * x)) * Math.cos(x);
+            if (n === 3) return (15 / (x * x * x * x) - 6 / (x * x)) * Math.sin(x) - (15 / (x * x * x) - 1 / x) * Math.cos(x);
+            return 0;
+        }
+
+        // --- 1.5 3D VISUALIZATION HELPERS ---
+        
+        function create3DRevolution(xArr, zArr) {
+            let xG = [], yG = [], zG = [];
+            for (let theta = 0; theta <= 2 * Math.PI; theta += 0.2) {
+                let xr = [], yr = [], zr = [];
+                for (let i = 0; i < xArr.length; i++) {
+                    xr.push(xArr[i]);
+                    yr.push(zArr[i] * Math.cos(theta));
+                    zr.push(zArr[i] * Math.sin(theta));
+                }
+                xG.push(xr); yG.push(yr); zG.push(zr);
+            }
+            return { x: xG, y: yG, z: zG };
+        }
+
+        function create3DDrumhead(n, maxR, step, isSpherical = false) {
+            let xG = [], yG = [], zG = [];
+            for (let x = -maxR; x <= maxR; x += step) {
+                let xr = [], yr = [], zr = [];
+                for (let y = -maxR; y <= maxR; y += step) {
+                    let r = Math.sqrt(x * x + y * y);
+                    let theta = Math.atan2(y, x);
+                    let z = NaN;
+                    if (r <= maxR) {
+                        let besselVal = isSpherical ? calcSphericalBessel(n, r) : getBesselJ(n, r);
+                        z = besselVal * Math.cos(n * theta); 
+                    }
+                    xr.push(x); yr.push(y); zr.push(z);
+                }
+                xG.push(xr); yG.push(yr); zG.push(zr);
+            }
+            return { x: xG, y: yG, z: zG };
+        }
+
+        // --- 2. TOPICS DATA & CONFIGURATION ---
+        
+        const topics = [
+            // Option 1: Legendre Polynomials
+            {
+                id: 'legendre',
+                title: 'Legendre Polynomials ($P_n(x)$)',
+                shortTitle: 'Legendre Polynomials',
+                implemented: true,
+                controls: [
+                    { id: 'param-n', label: 'Order (n)', min: 0, max: 5, step: 1, default: 2 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Legendre Polynomials (3D Surface)</h2>
+                    
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-blue-800 mb-2">Basic Concept (Mool Dharna)</h3>
+                        <p class="mb-2 text-slate-700">Jab hum physics mein kisi gol (spherical) cheez jaise Earth ya Atom ki study karte hain, toh hume Laplace equation solve karni padti hai. Us equation ke 'angle' wale hisse ka solution ye polynomials hote hain.</p>
+                        <p class="text-center overflow-x-auto my-4 text-lg">$$(1-x^2)\\frac{d^2y}{dx^2} - 2x\\frac{dy}{dx} + n(n+1)y = 0$$</p>
+                    </div>
+                    
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy 🌍 (Udaharan)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>LEGO Blocks of the Universe:</strong> <br><br>
+                        Sochiye aapko Earth ka magnetic field ya aakar (shape) draw karna hai. Earth ek perfect sphere nahi hai, wo thodi tedhi-medhi hai. <br><br>
+                        Aise mein Physicists "Multipole Expansion" ka use karte hain. Legendre polynomials is expansion ke <strong>LEGO blocks</strong> hain.<br>
+                        🔹 Agar aap slider par <strong>n=0</strong> rakhein, toh ye ek perfect ball (Monopole) banega.<br>
+                        🔹 <strong>n=1</strong> par ye ek dumbbell (Dipole - jaise bar magnet ke North/South pole) ban jayega.<br>
+                        🔹 In sab shapes ko alag-alag matra (weights) mein mix karke hum universe ka koi bhi complex 3D shape perfectly map kar sakte hain!
+                    </p>
+                `,
+                plotData: function(params) {
+                    const n = parseInt(params['param-n']);
+                    const xValues = [], zValues = []; 
+                    
+                    for (let i = 0; i <= 100; i++) {
+                        let x = -1 + (i * (2 / 100));
+                        xValues.push(x);
+                        zValues.push(calcLegendre(n, x));
+                    }
+                    const surfaceData = create3DRevolution(xValues, zValues);
+
+                    return {
+                        traces: [{ x: surfaceData.x, y: surfaceData.y, z: surfaceData.z, type: 'surface', colorscale: 'Blues', showscale: false }],
+                        layout: {
+                            title: `3D Shape of P_{${n}}(x) - The "Lego Block"`,
+                            scene: { xaxis: {title: 'x axis'}, yaxis: {title: 'y axis'}, zaxis: {title: 'Amplitude', range: [-1.5, 1.5]} },
+                            margin: { t: 40, b: 0, l: 0, r: 0 }, paper_bgcolor: 'transparent', autosize: true
+                        }
+                    };
+                }
+            },
+            // Option 2: Legendre Generating Function
+            {
+                id: 'legendre-gen',
+                title: 'Generating Function',
+                shortTitle: 'Generating Function (Leg)',
+                implemented: true,
+                controls: [
+                    { id: 'param-t', label: 't (Fixed)', min: 0.1, max: 0.8, step: 0.1, default: 0.5 },
+                    { id: 'param-N', label: 'Max Terms (N)', min: 0, max: 10, step: 1, default: 2 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Generating Function (3D Ribbons)</h2>
+                    
+                    <div class="bg-purple-50 border-l-4 border-purple-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-purple-800 mb-2">Concept kya hai?</h3>
+                        <p class="mb-2 text-slate-700">Agar main aapse kahun ki ek aisa magical formula hai jiske andar anant (infinite) Legendre polynomials chhupe hue hain? Ji haan, us magical formula ko Generating Function kehte hain. Iska Taylor series expansion karne par har term ka coefficient ek naya Legendre polynomial nikal kar aata hai.</p>
+                        <p class="text-center overflow-x-auto text-lg my-4">$$g(t, x) = \\frac{1}{\\sqrt{1 - 2xt + t^2}} = \\sum_{n=0}^{\\infty} P_n(x) t^n$$</p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy 🌱 (Jadui Beej)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>The Mathematical DNA / Seed:</strong><br><br>
+                        Ise ek chote se "Jadui Beej" (Seed) ki tarah samjhiye. Jaise ek chote se beej ke andar ek poore vishal ped (tree) ki jankari, uski daaliyan (branches) aur patton ka design chhupa hota hai...<br><br>
+                        Bilkul waise hi, left side ka chhota sa formula $\\frac{1}{\\sqrt{1 - 2xt + t^2}}$ ek seed hai. Jab hum us seed ko time (t) ke respect mein expand karte hain (ped bada hota hai), toh P_0, P_1, P_2 naam ki branches nikalne lagti hain. <br><br>
+                        👈 <i>Simulation mein dekhiye: Jaise-jaise aap <strong>Max Terms (N)</strong> badhayenge (yaani ped ko bada hone denge), Purple ribbon apne aap Exact black ribbon se chipak jayegi!</i>
+                    </p>
+                `,
+                plotData: function(params) {
+                    const t = parseFloat(params['param-t']);
+                    const N = parseInt(params['param-N']);
+                    
+                    let exactLines = {x: [], y: [], z: []};
+                    let approxLines = {x: [], y: [], z: []};
+                    
+                    for (let i = 0; i <= 100; i++) {
+                        let x = -1 + (i * 0.02);
+                        exactLines.x.push(x); exactLines.y.push(0); exactLines.z.push(1 / Math.sqrt(1 - 2*x*t + t*t));
+                        
+                        let sum = 0;
+                        for(let n=0; n<=N; n++) sum += calcLegendre(n, x) * Math.pow(t, n);
+                        approxLines.x.push(x); approxLines.y.push(1); approxLines.z.push(sum);
+                    }
+
+                    return {
+                        traces: [
+                            { x: exactLines.x, y: exactLines.y, z: exactLines.z, type: 'scatter3d', mode: 'lines', name: `Exact Function (The Seed)`, line: {color: '#0f172a', width: 8} },
+                            { x: approxLines.x, y: approxLines.y, z: approxLines.z, type: 'scatter3d', mode: 'lines', name: `Series Sum (The Tree)`, line: {color: '#a855f7', width: 8} }
+                        ],
+                        layout: {
+                            title: `Convergence of the "Seed" Function`,
+                            scene: { yaxis: {title: '', tickvals: [0,1], ticktext:['Exact','Approx']} },
+                            margin: { t: 40, b: 0, l: 0, r: 0 }, paper_bgcolor: 'transparent', autosize: true
+                        }
+                    };
+                }
+            },
+            // Option 3: Legendre Recurrence Formulae
+            {
+                id: 'legendre-rec',
+                title: 'Recurrence Formulae',
+                shortTitle: 'Recurrence (Leg)',
+                implemented: true,
+                controls: [
+                    { id: 'param-n', label: 'Order (n)', min: 1, max: 4, step: 1, default: 2 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Recurrence Formulae (3D Waterfall)</h2>
+                    
+                    <div class="bg-amber-50 border-l-4 border-amber-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-amber-800 mb-2">Concept kya hai?</h3>
+                        <p class="mb-2 text-slate-700">Agar aapko bahut aage ka (jaise 100th) polynomial nikalna ho, toh kya aap purani lambi differential equation solve karenge? Nahi! Recurrence relation humein ek shortcut deta hai. Agar aapko pichle do (Term 1 & Term 2) pata hain, toh aap sidha agla nikal sakte hain.</p>
+                        <p class="text-center overflow-x-auto text-lg my-4">$$P_{n+1}(x) = \\underbrace{\\frac{2n+1}{n+1} xP_n(x)}_{\\text{Term 1}} + \\underbrace{\\left( -\\frac{n}{n+1} P_{n-1}(x) \\right)}_{\\text{Term 2}}$$</p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy 🪜 (Seedhiyan/Stepping Stones)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>Nadi Paar Karna (Crossing the River):</strong><br><br>
+                        Imagine kijiye aapko ek badi nadi ke upar bane chote-chote pattharon (stepping stones) par chal kar dusri taraf jana hai. Nadi ke us paar ka patthar bahut door hai, aur aap wahan direct chhalang nahi laga sakte (complex integration karna bahut mushkil hai).<br><br>
+                        Recurrence Formula ek guide ki tarah hai jo aapse kehta hai: <i>"Mujhe bas ye batao ki tumhara pichla kadam (P_{n-1}) kahan tha, aur tumhara current kadam (P_n) kahan hai. Main tumhe exactly bata dunga ki agla kadam (P_{n+1}) kahan rakhna hai!"</i><br><br>
+                        👈 <i>Graph mein dekhiye: Term 1 aur Term 2 ka jorh (sum) milkar bilkul True $P_{n+1}$ wali line bana deta hai!</i>
+                    </p>
+                `,
+                plotData: function(params) {
+                    const n = parseInt(params['param-n']);
+                    let traces = [];
+                    let yOffsets = [0, 1, 2, 3];
+                    let names = ["Current Step (Term 1)", "Prev Step (Term 2)", "Combined Sum", `True Next Step P_${n+1}`];
+                    let colors = ['#fbbf24', '#f87171', '#000000', '#22c55e'];
+
+                    for(let t=0; t<4; t++) {
+                        let xArr=[], yArr=[], zArr=[];
+                        for(let i=0; i<=100; i++){
+                            let x = -1 + (i*0.02);
+                            let t1 = ((2*n + 1)/(n + 1)) * x * calcLegendre(n, x);
+                            let t2 = - (n / (n + 1)) * calcLegendre(n-1, x);
+                            let z = t===0 ? t1 : t===1 ? t2 : t===2 ? (t1+t2) : calcLegendre(n+1, x);
+                            
+                            xArr.push(x); yArr.push(yOffsets[t]); zArr.push(z);
+                        }
+                        traces.push({ x: xArr, y: yArr, z: zArr, type: 'scatter3d', mode: 'lines', name: names[t], line: {color: colors[t], width: 8} });
+                    }
+                    return { traces: traces, layout: { scene: { yaxis: {title: ''} }, margin: { t: 40, b: 0, l: 0, r: 0 }, paper_bgcolor: 'transparent' } };
+                }
+            },
+            // Option 4: Legendre Orthogonality
+            {
+                id: 'legendre-ortho',
+                title: 'Orthogonality (Legendre)',
+                shortTitle: 'Orthogonality (Leg)',
+                implemented: true,
+                controls: [
+                    { id: 'param-m', label: 'Order (m)', min: 0, max: 4, step: 1, default: 1 },
+                    { id: 'param-n', label: 'Order (n)', min: 0, max: 4, step: 1, default: 2 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Orthogonality (3D Integration)</h2>
+                    
+                    <div class="bg-teal-50 border-l-4 border-teal-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-teal-800 mb-2">Concept kya hai?</h3>
+                        <p class="mb-2 text-slate-700">Orthogonality ka math mein matlab hota hai "Perpendicular" ya ek dusre se poori tarah independent hona. Agar hum do alag-alag (m ≠ n) Legendre polynomials ko multiply karke unka area nikalte hain, toh wo humesha ZERO aayega.</p>
+                        <p class="text-center overflow-x-auto my-4">$$\\int_{-1}^{1} P_m(x) P_n(x) dx = \\begin{cases} 0 & \\text{if } m \\neq n \\\\ \\frac{2}{2n+1} & \\text{if } m = n \\end{cases}$$</p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy 📻 (Radio Frequencies)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>Interference-Free Signals:</strong><br><br>
+                        Aap radio sunte hain? Ek radio station 98.3 FM par aata hai aur dusra 104.8 FM par. Ye dono signals hawa mein ek hi jagah par maujud hain, lekin kya ye ek dusre ki awaaz ko kharab (mix) karte hain? Nahi! Kyunki ye frequencies ek dusre ke "Orthogonal" hoti hain.<br><br>
+                        Isi tarah, $P_1$ aur $P_2$ aapas mein orthogonal hain. Inka aapas mein koi len-den nahi hai. Agar aap inko jor kar dekhenge (jab $m \\neq n$), toh inki aadhi wave positive hogi aur aadhi negative, jo judkar zero ho jayegi.<br><br>
+                        👈 <i>Graph mein dekhiye: Agar $m$ aur $n$ alag hain, toh upar ka red pahad niche ke blue gaddhe (crater) ko exactly cancel kar dega = Net Zero Volume! Agar same hain, toh full positive solid banega.</i>
+                    </p>
+                `,
+                plotData: function(params) {
+                    const m = parseInt(params['param-m']);
+                    const n = parseInt(params['param-n']);
+                    const xValues = [], zValues = [];
+                    for (let i = 0; i <= 100; i++) {
+                        let x = -1 + (i * 0.02);
+                        xValues.push(x);
+                        zValues.push(calcLegendre(m, x) * calcLegendre(n, x)); // Integrand
+                    }
+                    const surfaceData = create3DRevolution(xValues, zValues);
+                    let isZero = m !== n;
+                    return {
+                        traces: [{ x: surfaceData.x, y: surfaceData.y, z: surfaceData.z, type: 'surface', colorscale: isZero ? 'RdBu' : 'Greens', showscale: false }],
+                        layout: { title: `3D Integral Volume (${isZero ? 'Net Zero' : 'Positive Solid'})`, scene: { zaxis: {title: 'P_m * P_n'} }, margin: { t: 40, b: 0, l: 0, r: 0 }, paper_bgcolor: 'transparent' }
+                    };
+                }
+            },
+            // Option 5: Bessel Functions
+            {
+                id: 'bessel',
+                title: 'Bessel Functions ($J_n(x)$)',
+                shortTitle: 'Bessel Functions',
+                implemented: true,
+                controls: [
+                    { id: 'param-n', label: 'Order (n)', min: 0, max: 4, step: 1, default: 1 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Bessel Functions (3D Vibrating Drum)</h2>
+                    
+                    <div class="bg-indigo-50 border-l-4 border-indigo-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-indigo-800 mb-2">Concept kya hai?</h3>
+                        <p class="mb-2 text-slate-700">Legendre spherical (gol) cheezon ke liye tha. Bessel Functions <strong>Cylindrical</strong> (belanakar) symmetry ke liye hote hain. Jaise paani ke pipe ke andar wave ka flow hona, ya ek drum ka bajna.</p>
+                        <p class="text-center overflow-x-auto">$$x^2\\frac{d^2y}{dx^2} + x\\frac{dy}{dx} + (x^2 - n^2)y = 0$$</p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy 🥁 (Dholak ki Thaap)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>Ripples on a Drumhead:</strong><br><br>
+                        Aapne kabhi Dholak, Tabla ya kisi drum ko bajte hue slow-motion mein dekha hai? Jab aap uspe thaap maarte hain, toh uski leather ki surface upar-niche vibrate karti hai. <br><br>
+                        Bessel function wahi mathematics hai jo theek theek batati hai ki us drum ka shape kis samay kaisa hoga!<br>
+                        🔹 <strong>n=0</strong> rakhein: Ye drum ke theek beecho-beech maarne ka pattern hai (saari waves center se nikal rahi hain).<br>
+                        🔹 <strong>n=1, n=2</strong> rakhein: Ye drum ke kinare par maarne ka pattern hai. Aapko saaf dikhega ki drum ke kuch hisse bilkul shant (flat) hain (jinhe 'Nodes' kehte hain) aur baki hisse vibrate kar rahe hain. 
+                    </p>
+                `,
+                plotData: function(params) {
+                    const n = parseInt(params['param-n']);
+                    const maxR = 12;
+                    const surfaceData = create3DDrumhead(n, maxR, 0.4, false);
+
+                    return {
+                        traces: [{ x: surfaceData.x, y: surfaceData.y, z: surfaceData.z, type: 'surface', colorscale: 'Portland', showscale: false }],
+                        layout: {
+                            title: `Vibrating Drumhead: J_${n}(r)cos(${n}θ)`,
+                            scene: { zaxis: {range: [-1, 1], title: 'Vibration'} },
+                            margin: { t: 40, b: 0, l: 0, r: 0 }, paper_bgcolor: 'transparent', autosize: true
+                        }
+                    };
+                }
+            },
+            // Option 6: Bessel Generating Function
+            {
+                id: 'bessel-gen',
+                title: 'Bessel Generating',
+                shortTitle: 'Generating (Bessel)',
+                implemented: true,
+                controls: [
+                    { id: 'param-N', label: 'Max Terms (±N)', min: 0, max: 6, step: 1, default: 2 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Bessel Generating Function</h2>
+                    
+                    <div class="bg-pink-50 border-l-4 border-pink-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-pink-800 mb-2">Concept kya hai?</h3>
+                        <p class="mb-2 text-slate-700">Ye function batata hai ki exponential function aur circular vibration (Bessel) ke beech ek direct connection hai. Ye series dono dishaon (-N se +N) mein khulti hai.</p>
+                        <p class="text-center overflow-x-auto text-lg my-4">$$e^{\\frac{x}{2}\\left(t - \\frac{1}{t}\\right)} = \\sum_{n=-\\infty}^{\\infty} J_n(x) t^n$$</p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy 🎹 (Synthesizer Music)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>Yamaha DX7 Keyboard & FM Synthesis:</strong><br><br>
+                        Aapne 80s ke gaano mein aane wali electronic Bell ya Piano ki awaaz suni hai? Wo awaaz <strong>FM Synthesis</strong> se banti hai, aur FM Synthesis ka core dil yahi generating equation hai!<br><br>
+                        Jab ek sound wave dusri sound wave ko chhedti (modulate) karti hai, toh bahut saari nayi "Sideband Frequencies" paida hoti hain. Kis frequency ki awaaz kitni tez hogi? Iska faisla ye formula aur iske Bessel coefficients $J_n(x)$ karte hain. Ek ganit ke formula se pure music ki dhun ban jati hai!
+                    </p>
+                `,
+                plotData: function(params) {
+                    const t = 1.5; const N = parseInt(params['param-N']);
+                    let eL = {x:[],y:[],z:[]}, aL = {x:[],y:[],z:[]};
+                    for(let x=0; x<=8; x+=0.1){
+                        eL.x.push(x); eL.y.push(0); eL.z.push(Math.exp((x/2)*(t - 1/t)));
+                        let sum = getBesselJ(0,x);
+                        for(let n=1; n<=N; n++){ sum += getBesselJ(n,x)*Math.pow(t,n) + getBesselJ(-n,x)*Math.pow(t,-n); }
+                        aL.x.push(x); aL.y.push(1); aL.z.push(sum);
+                    }
+                    return {
+                        traces: [
+                            { x: eL.x, y: eL.y, z: eL.z, type: 'scatter3d', mode: 'lines', name: `Exact`, line: {color: '#0f172a', width: 8} },
+                            { x: aL.x, y: aL.y, z: aL.z, type: 'scatter3d', mode: 'lines', name: `Series Sum`, line: {color: '#ec4899', width: 8} }
+                        ],
+                        layout: { scene: {yaxis:{title:'', tickvals:[0,1], ticktext:['Exact','Approx']}}, margin: {t:40,b:0,l:0,r:0}, paper_bgcolor: 'transparent' }
+                    };
+                }
+            },
+            // Option 7: Bessel Recurrence Formulae
+            {
+                id: 'bessel-rec',
+                title: 'Bessel Recurrence',
+                shortTitle: 'Recurrence (Bessel)',
+                implemented: true,
+                controls: [
+                    { id: 'param-n', label: 'Order (n)', min: 1, max: 4, step: 1, default: 1 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Bessel Recurrence (3D Lines)</h2>
+                    
+                    <div class="bg-amber-50 border-l-4 border-amber-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-amber-800 mb-2">Concept kya hai?</h3>
+                        <p class="mb-2 text-slate-700">Dholak ke alag-alag vibrations (orders) aapas mein connect hote hain. Agar aapko purane do vibrations ka pattern pata hai, toh aap agle ka pata laga sakte hain bina complex calculus kiye.</p>
+                        <p class="text-center overflow-x-auto text-sm my-4">$$J_{n+1}(x) = \\underbrace{\\frac{2n}{x} J_n(x)}_{\\text{Term 1}} \\quad - \\quad \\underbrace{J_{n-1}(x)}_{\\text{Term 2}}$$</p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy ⛓️ (Cascading Energy)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>Relay Race ya Linked Pendulums:</strong><br><br>
+                        Optical fiber cable jisse hamara internet chalta hai, uske andar light ki alag-alag modes travel karti hain (Bessel functions ki form mein).<br><br>
+                        Agar cable mod di jaye, toh ek light mode ki energy dusri light mode mein shift ho jati hai (Energy cascade). Ye recurrence formula exactly wahi connection hai—ye ek <strong>"Relay baton"</strong> ki tarah hai jahan Mode $(n-1)$ apni jankari Mode $(n)$ ko deta hai, aur wo aage wale ko pass karta hai!
+                    </p>
+                `,
+                plotData: function(params) {
+                    const n = parseInt(params['param-n']);
+                    let traces = [];
+                    for(let t=0; t<4; t++) {
+                        let xA=[], yA=[], zA=[];
+                        for(let x=0.5; x<=15; x+=0.2){
+                            let t1 = (2*n/x)*getBesselJ(n,x), t2 = -getBesselJ(n-1,x);
+                            let z = t===0 ? t1 : t===1 ? t2 : t===2 ? (t1+t2) : getBesselJ(n+1,x);
+                            xA.push(x); yA.push(t); zA.push(z);
+                        }
+                        let names = ["Term 1", "Term 2", "Sum (1+2)", `True J_${n+1}`];
+                        let colors = ['#fbbf24', '#f87171', '#000000', '#22c55e'];
+                        traces.push({ x: xA, y: yA, z: zA, type: 'scatter3d', mode: 'lines', name: names[t], line: {color: colors[t], width: 8} });
+                    }
+                    return { traces: traces, layout: { scene:{yaxis:{title:''}}, margin: {t:40,b:0,l:0,r:0}, paper_bgcolor: 'transparent' } };
+                }
+            },
+            // Option 8: Bessel Orthogonality
+            {
+                id: 'bessel-ortho',
+                title: 'Bessel Orthogonality',
+                shortTitle: 'Orthogonality (Bessel)',
+                implemented: true,
+                controls: [
+                    { id: 'param-n', label: 'Order (n)', min: 0, max: 1, step: 1, default: 0 },
+                    { id: 'param-m', label: 'Root (m)', min: 1, max: 3, step: 1, default: 1 },
+                    { id: 'param-k', label: 'Root (k)', min: 1, max: 3, step: 1, default: 2 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Bessel Orthogonality (Weighted Area)</h2>
+                    
+                    <div class="bg-teal-50 border-l-4 border-teal-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-teal-800 mb-2">Concept kya hai?</h3>
+                        <p class="mb-2 text-slate-700">Legendre ki tarah ye bhi orthogonal hain, par ek twist ke saath. Inhe integrate karte samay ek <strong>Weight Function ($x$)</strong> dalna padta hai tabhi jaakar net area Zero aata hai.</p>
+                        <p class="text-center overflow-x-auto my-4">$$\\int_{0}^{1} x J_n(u_m x) J_n(u_k x) dx = 0 \\quad \\text{if } m \\neq k$$</p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy 🎯 (Dartboard & Pizza)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>Pizza ka bahari hissa bada hota hai!</strong><br><br>
+                        Kyu is formula mein ek extra '$x$' multiply ho raha hai?<br><br>
+                        Ek goal target (Dartboard) ya Pizza ki kalpana kijiye. Jo ring center ke paas hai usme bahut kam area hota hai. Lekin jo ring bilkul bahar kinare (crust) par hai, usme bahut zyada area hota hai. Math mein (polar coordinates), radius badhne ke saath area bhi badhta hai ($r \\, dr \\, d\\theta$).<br><br>
+                        Ye extra '$x$' usi bahari area ka wazan (weight) balance karne ke liye hai, warna wave ka hisab gadbada jayega aur wo kabhi perfectly zero cancel nahi hoga!
+                    </p>
+                `,
+                plotData: function(params) {
+                    const n = parseInt(params['param-n']);
+                    const m = parseInt(params['param-m']) - 1; 
+                    const k = parseInt(params['param-k']) - 1;
+                    const roots = { 0: [2.4048, 5.5200, 8.6537], 1: [3.8317, 7.0155, 10.1734] };
+                    const rM = roots[n][m], rK = roots[n][k];
+
+                    let xG=[], yG=[], zG=[];
+                    for(let x=-1; x<=1; x+=0.04) {
+                        let xr=[], yr=[], zr=[];
+                        for(let y=-1; y<=1; y+=0.04) {
+                            let r = Math.sqrt(x*x + y*y);
+                            let z = r <= 1 ? r * getBesselJ(n, rM*r) * getBesselJ(n, rK*r) : NaN;
+                            xr.push(x); yr.push(y); zr.push(z);
+                        }
+                        xG.push(xr); yG.push(yr); zG.push(zr);
+                    }
+                    return {
+                        traces: [{ x: xG, y: yG, z: zG, type: 'surface', colorscale: m===k?'Greens':'RdBu', showscale:false }],
+                        layout: { title: m===k ? 'Positive Integral Solid' : 'Perfect Net Zero Surface', scene: {zaxis:{title:'Weighted Integral Surface'}}, margin: {t:40,b:0,l:0,r:0}, paper_bgcolor: 'transparent' }
+                    };
+                }
+            },
+            // Option 9: Spherical Bessel Functions
+            {
+                id: 'bessel-spherical',
+                title: 'Spherical Bessel Functions',
+                shortTitle: 'Spherical Bessel',
+                implemented: true,
+                controls: [
+                    { id: 'param-n', label: 'Order (n/l)', min: 0, max: 3, step: 1, default: 0 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Spherical Bessel (Quantum 3D)</h2>
+                    
+                    <div class="bg-cyan-50 border-l-4 border-cyan-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-cyan-800 mb-2">Concept kya hai?</h3>
+                        <p class="mb-2 text-slate-700">Ye normal Bessel functions ke judwa bhai hain, jo tab kaam aate hain jab humein kisi cheez ko 2D Circle ki jagah 3D Sphere (gole) mein dekhna ho. Ise pure Sine aur Cosine waves ke roop me likha ja sakta hai.</p>
+                        <p class="text-center overflow-x-auto text-lg my-4">$$j_n(x) = \\sqrt{\\frac{\\pi}{2x}} J_{n+1/2}(x)$$</p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy ⚛️ (Quantum Physics)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>Hydrogen Atom ke Electron Orbitals:</strong><br><br>
+                        Atom ek thos gola nahi hota, uske andar electron ek 3D wave ki tarah faile hote hain (jise Probability cloud kehte hain). Schrödinger ki Quantum equation ka radial solution yahi Spherical Bessel hota hai!<br><br>
+                        🔹 Slider par <strong>Order 0</strong> rakhein: Ye <strong>s-orbital</strong> hai. Dekhiye iska pahad center mein sabse uncha hai, yaani nucleus ke paas electron milne ki probability sabse zyada hai.<br>
+                        🔹 <strong>Order 1</strong> rakhein: Ye <strong>p-orbital</strong> ban jata hai. Center bilkul zero ho jata hai, yaani nucleus ke center mein electron kabhi nahi hoga, balki thoda door hoga!
+                    </p>
+                `,
+                plotData: function(params) {
+                    const n = parseInt(params['param-n']);
+                    const maxR = 15;
+                    const surfaceData = create3DDrumhead(n, maxR, 0.4, true);
+
+                    return {
+                        traces: [{ x: surfaceData.x, y: surfaceData.y, z: surfaceData.z, type: 'surface', colorscale: 'Jet', showscale: false }],
+                        layout: {
+                            title: `Quantum Orbital Wave Cloud: j_${n}(r)`,
+                            scene: { zaxis: {range: [-0.5, 1], title: 'Probability Amp'} },
+                            margin: { t: 40, b: 0, l: 0, r: 0 }, paper_bgcolor: 'transparent', autosize: true
+                        }
+                    };
+                }
+            },
+            // Option 10: Fourier Transformation
+            {
+                id: 'fourier',
+                title: 'Fourier Transformation',
+                shortTitle: 'Fourier Transform',
+                implemented: true,
+                controls: [
+                    { id: 'param-f1', label: 'Freq 1 (Hz)', min: 1, max: 5, step: 1, default: 2 },
+                    { id: 'param-f2', label: 'Freq 2 (Hz)', min: 6, max: 15, step: 1, default: 8 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Fourier Transformation (3D Waterfall)</h2>
+                    
+                    <div class="bg-rose-50 border-l-4 border-rose-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-rose-800 mb-2">Concept kya hai?</h3>
+                        <p class="mb-2 text-slate-700">Koi bhi messy, tedhi-medhi signal wave asal mein bahut saari saaf-suthri sine waves se milkar bani hoti hai. Fourier Transform is complex wave ko uski basic frequencies (hisse) mein tod deta hai.</p>
+                        <p class="text-center overflow-x-auto text-lg my-4">$$\\mathcal{F}\\{f(t)\\} = F(\\omega) = \\int_{-\\infty}^{\\infty} f(t) e^{-i\\omega t} dt$$</p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy 🥤 (Smoothie Un-mixer)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>Mix Juice ko wapas fruit banadena!</strong><br><br>
+                        Agar aap mixer mein Apple, Banana aur Mango ka juice banate hain, toh glass mein wo ek mixed liquid lagta hai (Ye hamara <strong>Time Signal</strong> - Red line hai). Us juice ko dekh kar batana mushkil hai ki isme kaunsa fruit kitna hai.<br><br>
+                        Fourier transform ek jaadugar ki tarah us smoothie ko peeta hai aur batata hai: "Isme 2 Apple, 1 Banana aur 3 Mango the!" Ye magically unko alag karke spikes ke roop mein dikhata hai (Ye hamara <strong>Frequency Spectrum</strong> - Pink line hai). <br><br>
+                        Aapke MP3 gaane isi concept se record aur compress hote hain!
+                    </p>
+                `,
+                plotData: function(params) {
+                    const f1 = parseFloat(params['param-f1']);
+                    const f2 = parseFloat(params['param-f2']);
+                    
+                    let tX=[], tY=[], tZ=[]; // Time Domain trace
+                    let fX=[], fY=[], fZ=[]; // Frequency Domain trace
+
+                    for (let i = 0; i <= 200; i++) {
+                        let scaleX = i / 2; 
+                        tX.push(scaleX); tY.push(0); 
+                        let t = i * (2 / 200); 
+                        tZ.push(Math.sin(2 * Math.PI * f1 * t) + 0.5 * Math.sin(2 * Math.PI * f2 * t));
+
+                        fX.push(scaleX); fY.push(1); 
+                        let f = i * (16 / 200); 
+                        let mag = 0;
+                        if (Math.abs(f - f1) < 0.3) mag = 1.5; 
+                        else if (Math.abs(f - f2) < 0.3) mag = 0.75; 
+                        fZ.push(mag);
+                    }
+
+                    return {
+                        traces: [
+                            { x: tX, y: tY, z: tZ, type: 'scatter3d', mode: 'lines', name: `Time Signal`, line: {color: '#e11d48', width: 6} },
+                            { x: fX, y: fY, z: fZ, type: 'scatter3d', mode: 'lines', name: `Freq Spectrum`, line: {color: '#fb7185', width: 8} }
+                        ],
+                        layout: {
+                            title: `3D Time-Frequency Breakdown`,
+                            scene: { yaxis: {tickvals: [0,1], ticktext:['Time','Frequency']}, zaxis:{title:'Amplitude'} },
+                            margin: { t: 40, b: 0, l: 0, r: 0 }, paper_bgcolor: 'transparent', autosize: true
+                        }
+                    };
+                }
+            },
+            // Option 11: Laplace Transformation
+            {
+                id: 'laplace',
+                title: 'Laplace Transformation',
+                shortTitle: 'Laplace Transform',
+                implemented: true,
+                controls: [
+                    { id: 'param-a', label: 'Decay (a)', min: 0.5, max: 3, step: 0.5, default: 1 },
+                    { id: 'param-w', label: 'Freq (ω)', min: 1, max: 5, step: 1, default: 3 }
+                ],
+                mathContent: `
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6">Laplace Transformation (s-Plane)</h2>
+                    
+                    <div class="bg-violet-50 border-l-4 border-violet-500 p-5 mb-8 rounded-lg shadow-sm">
+                        <h3 class="text-lg font-bold text-violet-800 mb-2">Concept kya hai?</h3>
+                        <p class="mb-2 text-slate-700">Jab humein kisi system ki "Stability" (Sthirta) check karni hoti hai ki wo system out of control toh nahi ho jayega, tab hum real time ko complex s-plane ($s = \\sigma + i\\omega$) mein le aate hain.</p>
+                        <p class="text-center overflow-x-auto text-lg my-4">$$\\mathcal{L}\\{f(t)\\} = F(s) = \\int_{0}^{\\infty} f(t) e^{-st} dt$$</p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-slate-700 mt-8 mb-4">Real-World Analogy 🚗 (Car Shock Absorbers)</h3>
+                    <p class="bg-white p-6 border border-slate-200 rounded-xl shadow-md text-slate-700 leading-relaxed">
+                        <strong>Suspension Testing:</strong><br><br>
+                        Maan lijiye ek Car kisi speedbreaker par jump karti hai. <br>
+                        Kya car hamesha ke liye uchhalti (bounce karti) rahegi? Ya turant smooth hokar rukk jayegi? Engineers is problem ko Laplace transform mein daalte hain aur 3D s-plane mein "Poles" (ye lambe pahaad) dhoondte hain.<br><br>
+                        🔹 Graph ko rotate karein. Agar ye pahaad (Poles) left side (Negative real axis) mein hain, iska matlab car stable hai, uske shock absorbers kaam kar rahe hain aur bounce ruk jayega.<br>
+                        🔹 Agar ye poles right side par chale gaye, toh car unstable ho jayegi aur jump badhta hi jayega!
+                    </p>
+                `,
+                plotData: function(params) {
+                    const a = parseFloat(params['param-a']);
+                    const w = parseFloat(params['param-w']);
+                    
+                    const sigmaValues = [], jwValues = [], zValues = [];
+
+                    for (let sigma = -5; sigma <= 5; sigma += 0.2) sigmaValues.push(sigma);
+                    for (let jw = -6; jw <= 6; jw += 0.2) jwValues.push(jw);
+
+                    for (let y of jwValues) {
+                        let row = [];
+                        for (let x of sigmaValues) {
+                            let denomReal = Math.pow(x + a, 2) - y*y + w*w;
+                            let denomImag = 2 * (x + a) * y;
+                            let magSq = denomReal*denomReal + denomImag*denomImag;
+                            row.push(Math.min(Math.abs(w) / Math.sqrt(magSq), 4)); // Capped at 4
+                        }
+                        zValues.push(row);
+                    }
+
+                    return {
+                        traces: [{ x: sigmaValues, y: jwValues, z: zValues, type: 'surface', colorscale: 'Viridis', showscale: false }],
+                        layout: {
+                            title: `3D s-plane Peaks (System Poles)`,
+                            scene: { xaxis: { title: 'Stability (Real σ)' }, yaxis: { title: 'Oscillation (Imag iω)' }, zaxis: { title: 'Magnitude' } },
+                            margin: { t: 40, b: 0, l: 0, r: 0 }, paper_bgcolor: 'transparent', autosize: true
+                        }
+                    };
+                }
+            }
+        ];
+
+        // --- 3. UI STATE AUR RENDERING LOGIC ---
+        
+        let currentTopicId = topics[0].id;
+        let currentParams = {};
+
+        const menuContainer = document.getElementById('sidebar-menu');
+        topics.forEach(topic => {
+            const btn = document.createElement('button');
+            btn.className = `w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-colors duration-200 
+                ${topic.id === currentTopicId ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}
+                ${!topic.implemented ? 'opacity-50 cursor-not-allowed' : ''}`;
+            btn.innerHTML = topic.shortTitle;
+            
+            if(topic.implemented) btn.onclick = () => loadTopic(topic.id);
+            else btn.innerHTML += ' <span class="text-[10px] ml-1 text-yellow-500">(WIP)</span>';
+            
+            btn.id = `nav-${topic.id}`;
+            menuContainer.appendChild(btn);
+        });
+
+        function loadTopic(topicId) {
+            const topic = topics.find(t => t.id === topicId);
+            if (!topic || !topic.implemented) return;
+
+            const prevActive = document.getElementById(`nav-${currentTopicId}`);
+            if(prevActive) {
+                prevActive.classList.remove('bg-blue-600', 'text-white');
+                prevActive.classList.add('text-slate-400');
+            }
+            const newActive = document.getElementById(`nav-${topic.id}`);
+            if(newActive) {
+                newActive.classList.remove('text-slate-400');
+                newActive.classList.add('bg-blue-600', 'text-white');
+            }
+            
+            currentTopicId = topic.id;
+
+            document.getElementById('educational-content').innerHTML = topic.mathContent;
+            
+            const controlsContainer = document.getElementById('controls-container');
+            controlsContainer.innerHTML = '';
+            currentParams = {};
+
+            if (topic.controls) {
+                topic.controls.forEach(ctrl => {
+                    currentParams[ctrl.id] = ctrl.default;
+                    
+                    const wrapper = document.createElement('div');
+                    wrapper.className = "flex items-center gap-2 bg-white px-3 py-1 rounded border border-slate-300 shadow-sm";
+                    
+                    const label = document.createElement('label');
+                    label.innerText = ctrl.label + ': ';
+                    label.className = "text-slate-600 font-medium";
+
+                    const input = document.createElement('input');
+                    input.type = 'range';
+                    input.min = ctrl.min; input.max = ctrl.max; input.step = ctrl.step; input.value = ctrl.default;
+                    input.className = "cursor-pointer accent-blue-600";
+                    
+                    const valDisplay = document.createElement('span');
+                    valDisplay.className = "font-bold text-blue-600 w-8 text-center";
+                    valDisplay.innerText = ctrl.default;
+
+                    input.oninput = (e) => {
+                        valDisplay.innerText = e.target.value;
+                        currentParams[ctrl.id] = e.target.value;
+                        updatePlot(); 
+                    };
+
+                    wrapper.appendChild(label); wrapper.appendChild(input); wrapper.appendChild(valDisplay);
+                    controlsContainer.appendChild(wrapper);
+                });
+            }
+
+            updatePlot();
+
+            try {
+                if (window.MathJax && window.MathJax.typesetPromise) {
+                    window.MathJax.typesetClear([document.getElementById('educational-content')]);
+                    window.MathJax.typesetPromise([document.getElementById('educational-content')]).catch(err => console.log(err));
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function updatePlot() {
+            if (typeof Plotly === 'undefined') return;
+            const topic = topics.find(t => t.id === currentTopicId);
+            if (!topic) return;
+
+            const plotData = topic.plotData(currentParams);
+            const loadingOverlay = document.getElementById('loading-overlay');
+            if (loadingOverlay) loadingOverlay.style.display = 'none';
+
+            Plotly.newPlot('plot-canvas', plotData.traces, plotData.layout, {responsive: true, displayModeBar: false});
+        }
+
+        // --- 4. DRAG-TO-RESIZE (SPLIT PANE) LOGIC ---
+        const resizer = document.getElementById('resizer');
+        const leftPane = document.getElementById('left-pane');
+        const mainContainer = document.getElementById('main-container');
+        let isResizing = false;
+
+        resizer.addEventListener('mousedown', () => { isResizing = true; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; });
+        document.addEventListener('mousemove', (e) => {
+            if (!isResizing) return;
+            const containerRect = mainContainer.getBoundingClientRect();
+            let newWidthPercent = ((e.clientX - containerRect.left) / containerRect.width) * 100;
+            if (newWidthPercent < 20) newWidthPercent = 20; if (newWidthPercent > 80) newWidthPercent = 80;
+            leftPane.style.width = newWidthPercent + '%';
+            if (typeof Plotly !== 'undefined') Plotly.Plots.resize(document.getElementById('plot-canvas'));
+        });
+        document.addEventListener('mouseup', () => { if (isResizing) { isResizing = false; document.body.style.cursor = 'default'; document.body.style.userSelect = 'auto'; } });
+
+        function initApp() {
+            if (typeof Plotly === 'undefined') { setTimeout(initApp, 100); return; }
+            loadTopic(topics[0].id);
+            setTimeout(() => { if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise(); }, 1000);
+        }
+        initApp();
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth < 768) leftPane.style.width = '100%';
+            else if (leftPane.style.width === '100%') leftPane.style.width = '50%';
+            if (typeof Plotly !== 'undefined') Plotly.Plots.resize(document.getElementById('plot-canvas'));
+        });
+    </script>
+</body>
+</html>
